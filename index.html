@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Dumplings">
+    <meta name="theme-color" content="#FFB6D9">
+    <link rel="manifest" href="manifest.json">
+    <title>Isona's Dumpling Unboxing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 100dvh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #FFF5F9 0%, #FFE8F3 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        }
+
+        #startScreen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2rem;
+            z-index: 100;
+            background: linear-gradient(135deg, #FFF5F9 0%, #FFE8F3 100%);
+        }
+
+        #startScreen.hidden {
+            display: none;
+        }
+
+        .game-title {
+            text-align: center;
+            font-size: clamp(2rem, 8vw, 3.5rem);
+            font-weight: 700;
+            color: #FF69B4;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            line-height: 1.2;
+        }
+
+        .game-subtitle {
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            color: #FF1493;
+            opacity: 0.8;
+        }
+
+        .dumpling-preview {
+            font-size: 6rem;
+            animation: bobbing 2s ease-in-out infinite;
+        }
+
+        @keyframes bobbing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-1rem); }
+        }
+
+        .play-button {
+            padding: 1rem 2.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, #FF69B4 0%, #FF1493 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(255, 20, 147, 0.3);
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+
+        .play-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 4px 12px rgba(255, 20, 147, 0.3);
+        }
+
+        #gameContainer {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        #gameContainer.hidden {
+            display: none;
+        }
+
+        .game-bar {
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #FF1493;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .collection-button {
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #FF69B4 0%, #FF1493 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.875rem;
+            box-shadow: 0 4px 12px rgba(255, 20, 147, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .collection-button:active {
+            transform: scale(0.95);
+        }
+
+        #gameCanvas {
+            flex: 1;
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #FFF5F9 0%, #FFE8F3 100%);
+            cursor: crosshair;
+        }
+
+        #rarityBar {
+            position: fixed;
+            left: 0;
+            top: 80px;
+            width: 100%;
+            height: auto;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 0.75rem;
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            z-index: 20;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        .rarity-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background: white;
+            border: 2px solid;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .rarity-chip-count {
+            min-width: 1.5rem;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        #revealOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            animation: slideUp 0.4s ease-out;
+            backdrop-filter: blur(5px);
+        }
+
+        #revealOverlay.visible {
+            display: flex;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #rarityBanner {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            animation: rarityBounce 0.6s ease-out;
+        }
+
+        @keyframes rarityBounce {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #toyCanvasContainer {
+            margin: 2rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #toyCanvas {
+            display: block;
+            width: 250px;
+            height: 250px;
+            cursor: grab;
+        }
+
+        #toyCanvas:active {
+            cursor: grabbing;
+        }
+
+        #revealButtons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-keep, .btn-pass {
+            padding: 1rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn-keep {
+            background: linear-gradient(135deg, #FF69B4 0%, #FF1493 100%);
+            color: white;
+        }
+
+        .btn-keep:active {
+            transform: scale(0.95);
+        }
+
+        .btn-pass {
+            background: white;
+            color: #FF1493;
+            border: 2px solid #FF1493;
+        }
+
+        .btn-pass:active {
+            transform: scale(0.95);
+        }
+
+        #collectionModal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            z-index: 300;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        #collectionModal.visible {
+            display: flex;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            color: white;
+        }
+
+        .modal-header h2 {
+            font-size: 2rem;
+            color: white;
+        }
+
+        .modal-close {
+            background: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1.5rem;
+            flex: 1;
+        }
+
+        .collection-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .collection-item-canvas {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .collection-item-label {
+            color: white;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            #rarityBar {
+                left: 0;
+                right: 0;
+                width: 100%;
+            }
+
+            .collection-grid {
+                grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+                gap: 1rem;
+            }
+
+            #revealOverlay {
+                padding: 1rem;
+            }
+
+            #toyCanvas {
+                width: 200px;
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <div class="game-title">Isona's Dumpling Unboxing</div>
+        <div class="dumpling-preview">🥟</div>
+        <div class="game-subtitle">Collect rare squishy toys!</div>
+        <button class="play-button" onclick="startGame()">Play</button>
+    </div>
+
+    <div id="gameContainer" class="hidden">
+        <div class="game-bar">
+            <div>
+                <div class="stat" id="keptDisplay">0</div>
+                <div class="stat-label">Kept</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 1.25rem; color: #666;">🥟</div>
+                <div class="stat-label">Mystery Pods</div>
+            </div>
+            <button class="collection-button" onclick="openCollection()">📚 Collection</button>
+        </div>
+        <div id="rarityBar"></div>
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div id="revealOverlay">
+        <h2 id="rarityBanner"></h2>
+        <div id="toyCanvasContainer">
+            <canvas id="toyCanvas" width="250" height="250"></canvas>
+        </div>
+        <div id="revealButtons">
+            <button class="btn-keep" onclick="keepDumpling()">💕 Keep</button>
+            <button class="btn-pass" onclick="passDumpling()">👋 Pass</button>
+        </div>
+    </div>
+
+    <div id="collectionModal">
+        <div class="modal-header">
+            <h2>Your Collection</h2>
+            <button class="modal-close" onclick="closeCollection()">Close</button>
+        </div>
+        <div class="collection-grid" id="collectionGrid"></div>
+    </div>
+
+    <script>
+        // ====================== CONFIG ======================
+        const CONFIG = {
+            POD_RADIUS: 45,
+            POD_DRIFT_SPEED: 15,
+            INITIAL_POD_COUNT: 3,
+            MAX_PODS: 5,
+            POD_SPAWN_RATE: 1.5,
+            PARTICLE_COUNT: 15,
+            PARTICLE_LIFETIME: 1500,
+            CIRCLE_CLOSE_THRESHOLD: 60,
+            CIRCLE_MIN_POINTS: 20,
+            CIRCLE_ASPECT_RATIO_TOLERANCE: 0.5,
+            SQUEEZE_MAX: 0.35,
+            RARITIES: [
+                { name: 'Common', color: '#E8E8E8', accent: '#B0B0B0', weight: 40 },
+                { name: 'Uncommon', color: '#B8F0C8', accent: '#7DD89E', weight: 25 },
+                { name: 'Rare', color: '#A8D8F8', accent: '#5DAFEB', weight: 15 },
+                { name: 'Epic', color: '#D0A8F8', accent: '#A66FE8', weight: 10 },
+                { name: 'Legendary', color: '#F8E078', accent: '#E6C61F', weight: 6 },
+                { name: 'OG', color: '#F8A8C8', accent: '#F06FAD', weight: 3 },
+                { name: 'Mythic', color: '#FF6B9D', accent: '#E81963', weight: 1 },
+            ],
+        };
+
+        // ====================== STATE ======================
+        const STATE = {
+            gameActive: false,
+            phase: 'playing',
+            pods: [],
+            collection: [],
+            keptCount: 0,
+            passedCount: 0,
+            revealedRarity: null,
+            particles: [],
+            drawingPath: [],
+            drawingActive: false,
+            gameBarHeight: 0,
+            lastSpawnTime: 0,
+            squishAmount: 0,
+            targetSquish: 0,
+            squishing: false,
+        };
+
+        // ====================== AUDIO ======================
+        const AUDIO = {
+            ctx: null,
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+
+            play(frequency, duration, type = 'sine', decay = 0.3) {
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(frequency, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(frequency * 0.5, this.ctx.currentTime + duration);
+
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+                osc.start(this.ctx.currentTime);
+                osc.stop(this.ctx.currentTime + duration);
+            },
+
+            popSound() {
+                this.play(400, 0.15, 'sine');
+            },
+
+            raritySound(tierIndex) {
+                const baseFreq = 440 + (tierIndex * 100);
+                this.play(baseFreq, 0.1, 'sine');
+                setTimeout(() => this.play(baseFreq + 100, 0.1, 'sine'), 80);
+                if (tierIndex > 4) {
+                    setTimeout(() => this.play(baseFreq + 200, 0.15, 'sine'), 160);
+                }
+            },
+
+            squishSound() {
+                this.play(150, 0.1, 'sine');
+            },
+        };
+
+        // ====================== CANVAS UTILS ======================
+        let canvas, ctx;
+        let toyCtx;
+
+        function initCanvas() {
+            canvas = document.getElementById('gameCanvas');
+            if (!canvas) {
+                console.error('Canvas element not found!');
+                return;
+            }
+            ctx = canvas.getContext('2d');
+            if (!ctx) {
+                console.error('Failed to get canvas context!');
+                return;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const toyCanvas = document.getElementById('toyCanvas');
+            toyCtx = toyCanvas.getContext('2d');
+        }
+
+        function resizeCanvas() {
+            const gameContainer = document.getElementById('gameContainer');
+            if (!gameContainer || gameContainer.classList.contains('hidden')) return;
+
+            const rect = gameContainer.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                canvas.width = rect.width;
+                canvas.height = rect.height;
+            } else if (canvas.width === 0 || canvas.height === 0) {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+        }
+
+        function drawPod(pod) {
+            const { x, y, radius } = pod;
+
+            // Drop shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + radius * 0.4, radius * 0.8, radius * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Main pod body
+            ctx.fillStyle = '#F5F0E8';
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sparkle/shine
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(x - radius * 0.25, y - radius * 0.25, radius * 0.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Question mark in center
+            ctx.fillStyle = '#DDD';
+            ctx.font = `bold ${radius * 1.2}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('?', x, y);
+        }
+
+        function drawSquishyToy(ctx, cx, cy, r, rarity, squishAmount) {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1 + squishAmount * 0.35, 1 - squishAmount * 0.25);
+            ctx.translate(-cx, -cy);
+
+            // Body with radial gradient
+            const gradient = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r);
+            gradient.addColorStop(0, rarity.color);
+            gradient.addColorStop(1, rarity.accent);
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Outline
+            ctx.strokeStyle = rarity.accent;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Left eye
+            ctx.fillStyle = '#2C2C2C';
+            ctx.beginPath();
+            ctx.ellipse(cx - r * 0.3, cy - r * 0.2, r * 0.15, r * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Left eye gleam
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(cx - r * 0.25, cy - r * 0.25, r * 0.05, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Right eye
+            ctx.fillStyle = '#2C2C2C';
+            ctx.beginPath();
+            ctx.ellipse(cx + r * 0.3, cy - r * 0.2, r * 0.15, r * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Right eye gleam
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(cx + r * 0.25, cy - r * 0.25, r * 0.05, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Smile
+            ctx.strokeStyle = '#2C2C2C';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy + r * 0.1, r * 0.2, 0, Math.PI);
+            ctx.stroke();
+
+            // Left blush
+            ctx.fillStyle = 'rgba(255, 150, 170, 0.4)';
+            ctx.beginPath();
+            ctx.arc(cx - r * 0.45, cy + r * 0.15, r * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Right blush
+            ctx.beginPath();
+            ctx.arc(cx + r * 0.45, cy + r * 0.15, r * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rarity-specific accents
+            if (rarity.name === 'Legendary' || rarity.name === 'Mythic') {
+                // Crown
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.moveTo(cx - r * 0.15, cy - r * 0.9);
+                ctx.lineTo(cx - r * 0.05, cy - r * 0.7);
+                ctx.lineTo(cx, cy - r * 0.85);
+                ctx.lineTo(cx + r * 0.05, cy - r * 0.7);
+                ctx.lineTo(cx + r * 0.15, cy - r * 0.9);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            if (rarity.name === 'Mythic') {
+                // Sparkles around body
+                for (let i = 0; i < 6; i++) {
+                    const angle = (Math.PI * 2 / 6) * i;
+                    const sx = cx + Math.cos(angle) * r * 1.2;
+                    const sy = cy + Math.sin(angle) * r * 1.2;
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, r * 0.08, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            if (rarity.name === 'OG') {
+                // Heart on forehead
+                ctx.fillStyle = '#FF6B9D';
+                const hx = cx;
+                const hy = cy - r * 0.65;
+                const hs = r * 0.1;
+                ctx.beginPath();
+                ctx.arc(hx - hs * 0.5, hy - hs * 0.3, hs, 0, Math.PI * 2);
+                ctx.arc(hx + hs * 0.5, hy - hs * 0.3, hs, 0, Math.PI * 2);
+                ctx.lineTo(hx, hy + hs * 0.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawDrawingPath(path) {
+            if (path.length < 2) return;
+
+            ctx.strokeStyle = 'rgba(255, 105, 180, 0.6)';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(path[0].x, path[0].y);
+            for (let i = 1; i < path.length; i++) {
+                ctx.lineTo(path[i].x, path[i].y);
+            }
+            ctx.stroke();
+        }
+
+        function drawParticles(particles) {
+            particles.forEach(p => {
+                const alpha = 1 - (p.age / p.lifetime);
+                ctx.fillStyle = p.color.replace(')', `, ${alpha})`).replace('rgb', 'rgba');
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function drawUI() {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Clear canvas
+            ctx.fillStyle = '#FFF5F9';
+            ctx.fillRect(0, 0, w, h);
+
+            // Draw pods
+            STATE.pods.forEach(p => drawPod(p));
+
+            // Draw particles
+            drawParticles(STATE.particles);
+
+            // Draw current drawing path
+            if (STATE.drawingActive) {
+                drawDrawingPath(STATE.drawingPath);
+            }
+        }
+
+        // ====================== CIRCLE DETECTION ======================
+        function getPathBounds(path) {
+            if (path.length === 0) return null;
+            let minX = path[0].x, maxX = path[0].x;
+            let minY = path[0].y, maxY = path[0].y;
+
+            for (const p of path) {
+                minX = Math.min(minX, p.x);
+                maxX = Math.max(maxX, p.x);
+                minY = Math.min(minY, p.y);
+                maxY = Math.max(maxY, p.y);
+            }
+
+            return { minX, maxX, minY, maxY };
+        }
+
+        function validateCircle(path) {
+            if (path.length < CONFIG.CIRCLE_MIN_POINTS) return false;
+
+            const start = path[0];
+            const end = path[path.length - 1];
+            const distance = Math.hypot(end.x - start.x, end.y - start.y);
+
+            if (distance > CONFIG.CIRCLE_CLOSE_THRESHOLD) return false;
+
+            const bounds = getPathBounds(path);
+            const width = bounds.maxX - bounds.minX;
+            const height = bounds.maxY - bounds.minY;
+            const aspectRatio = Math.min(width, height) / Math.max(width, height);
+
+            if (aspectRatio < CONFIG.CIRCLE_ASPECT_RATIO_TOLERANCE) return false;
+
+            let pathLength = 0;
+            for (let i = 1; i < path.length; i++) {
+                pathLength += Math.hypot(path[i].x - path[i-1].x, path[i].y - path[i-1].y);
+            }
+
+            const estimatedRadius = width / 2;
+            const expectedCircumference = Math.PI * 2 * estimatedRadius;
+            const circleScore = Math.min(1, pathLength / expectedCircumference);
+
+            return circleScore > 0.4 && width > 30 && height > 30;
+        }
+
+        function findTargetDumpling(path) {
+            const bounds = getPathBounds(path);
+            const centerX = (bounds.minX + bounds.maxX) / 2;
+            const centerY = (bounds.minY + bounds.maxY) / 2;
+
+            let closest = null;
+            let minDist = Infinity;
+
+            for (const pod of STATE.pods) {
+                const dist = Math.hypot(pod.x - centerX, pod.y - centerY);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closest = pod;
+                }
+            }
+
+            if (closest && minDist < 150) {
+                return closest;
+            }
+            return null;
+        }
+
+        // ====================== GAME LOGIC ======================
+        function spawnPod() {
+            if (STATE.pods.length >= CONFIG.MAX_PODS) return;
+
+            const w = canvas.width;
+            const h = canvas.height;
+            const gameBarHeight = STATE.gameBarHeight;
+            const rarityBarHeight = 60;
+
+            const pod = {
+                x: Math.random() * (w - CONFIG.POD_RADIUS * 2) + CONFIG.POD_RADIUS,
+                y: gameBarHeight + rarityBarHeight + Math.random() * (h - gameBarHeight - rarityBarHeight - CONFIG.POD_RADIUS * 2) + CONFIG.POD_RADIUS,
+                radius: CONFIG.POD_RADIUS,
+                vx: (Math.random() - 0.5) * CONFIG.POD_DRIFT_SPEED,
+                vy: (Math.random() - 0.5) * (CONFIG.POD_DRIFT_SPEED * 0.3),
+            };
+
+            STATE.pods.push(pod);
+        }
+
+        function selectRandomRarity() {
+            const total = CONFIG.RARITIES.reduce((sum, r) => sum + r.weight, 0);
+            let roll = Math.random() * total;
+
+            for (const rarity of CONFIG.RARITIES) {
+                roll -= rarity.weight;
+                if (roll <= 0) return rarity;
+            }
+
+            return CONFIG.RARITIES[0];
+        }
+
+        function openPod(pod) {
+            const rarity = selectRandomRarity();
+            STATE.revealedRarity = rarity;
+
+            // Create particles
+            for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {
+                const angle = (Math.PI * 2 / CONFIG.PARTICLE_COUNT) * i + (Math.random() - 0.5) * 0.5;
+                const speed = 150 + Math.random() * 100;
+
+                STATE.particles.push({
+                    x: pod.x,
+                    y: pod.y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color: rarity.color,
+                    size: 4 + Math.random() * 4,
+                    age: 0,
+                    lifetime: CONFIG.PARTICLE_LIFETIME,
+                });
+            }
+
+            // Remove pod
+            const index = STATE.pods.indexOf(pod);
+            if (index > -1) {
+                STATE.pods.splice(index, 1);
+            }
+
+            // Show reveal overlay
+            STATE.phase = 'revealing';
+            showRevealOverlay(rarity);
+            AUDIO.raritySound(CONFIG.RARITIES.indexOf(rarity));
+        }
+
+        function showRevealOverlay(rarity) {
+            const overlay = document.getElementById('revealOverlay');
+            const banner = document.getElementById('rarityBanner');
+            banner.textContent = rarity.name.toUpperCase();
+            banner.style.color = rarity.color;
+            overlay.classList.add('visible');
+
+            // Reset squish
+            STATE.squishAmount = 0;
+            STATE.targetSquish = 0;
+
+            // Draw toy on canvas
+            const toyCanvas = document.getElementById('toyCanvas');
+            toyCtx.fillStyle = 'white';
+            toyCtx.fillRect(0, 0, toyCanvas.width, toyCanvas.height);
+            drawSquishyToy(toyCtx, 125, 125, 80, rarity, 0);
+        }
+
+        function closeRevealOverlay() {
+            document.getElementById('revealOverlay').classList.remove('visible');
+            STATE.phase = 'playing';
+            STATE.revealedRarity = null;
+            STATE.squishing = false;
+        }
+
+        function keepDumpling() {
+            if (!STATE.revealedRarity) return;
+            STATE.collection.push({ rarity: STATE.revealedRarity, ts: Date.now() });
+            STATE.keptCount++;
+            saveCollection();
+            updateRarityBar();
+            document.getElementById('keptDisplay').textContent = STATE.keptCount;
+            closeRevealOverlay();
+            spawnPod();
+        }
+
+        function passDumpling() {
+            STATE.passedCount++;
+            closeRevealOverlay();
+            spawnPod();
+        }
+
+        function updatePods() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const gameBarHeight = STATE.gameBarHeight;
+            const rarityBarHeight = 60;
+
+            STATE.pods.forEach(p => {
+                p.x += p.vx * (1 / 60);
+                p.y += p.vy * (1 / 60);
+
+                // Bounce off walls
+                if (p.x - p.radius < 0 || p.x + p.radius > w) {
+                    p.vx *= -1;
+                    p.x = Math.max(p.radius, Math.min(w - p.radius, p.x));
+                }
+                if (p.y - p.radius < gameBarHeight + rarityBarHeight || p.y + p.radius > h) {
+                    p.vy *= -1;
+                    p.y = Math.max(gameBarHeight + rarityBarHeight + p.radius, Math.min(h - p.radius, p.y));
+                }
+
+                // Slow drift
+                p.vx *= 0.98;
+                p.vy *= 0.98;
+            });
+        }
+
+        function updateParticles(deltaTime) {
+            STATE.particles = STATE.particles.filter(p => {
+                p.age += deltaTime;
+                p.x += p.vx * (deltaTime / 1000);
+                p.y += p.vy * (deltaTime / 1000);
+                p.vy += 200 * (deltaTime / 1000);
+                return p.age < p.lifetime;
+            });
+        }
+
+        function updateSquish(deltaTime) {
+            if (STATE.phase !== 'revealing') return;
+
+            const targetDelta = STATE.targetSquish - STATE.squishAmount;
+            STATE.squishAmount += targetDelta * 0.2;
+
+            const toyCanvas = document.getElementById('toyCanvas');
+            toyCtx.fillStyle = 'white';
+            toyCtx.fillRect(0, 0, toyCanvas.width, toyCanvas.height);
+            drawSquishyToy(toyCtx, 125, 125, 80, STATE.revealedRarity, STATE.squishAmount);
+        }
+
+        function tick(deltaTime) {
+            if (!STATE.gameActive) return;
+
+            STATE.lastSpawnTime += deltaTime;
+            if (STATE.lastSpawnTime > 1000 / CONFIG.POD_SPAWN_RATE) {
+                spawnPod();
+                STATE.lastSpawnTime = 0;
+            }
+
+            updatePods();
+            updateParticles(deltaTime);
+            updateSquish(deltaTime);
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameContainer').classList.remove('hidden');
+
+            STATE.gameActive = true;
+            STATE.phase = 'playing';
+            STATE.pods = [];
+            STATE.particles = [];
+            STATE.drawingPath = [];
+            STATE.drawingActive = false;
+            STATE.lastSpawnTime = 0;
+            STATE.squishing = false;
+
+            // Load collection
+            loadCollection();
+            updateRarityBar();
+
+            setTimeout(() => {
+                resizeCanvas();
+                const gameBar = document.querySelector('.game-bar');
+                STATE.gameBarHeight = gameBar ? gameBar.offsetHeight : 80;
+
+                for (let i = 0; i < CONFIG.INITIAL_POD_COUNT; i++) {
+                    spawnPod();
+                }
+            }, 50);
+        }
+
+        function updateRarityBar() {
+            const bar = document.getElementById('rarityBar');
+            bar.innerHTML = '';
+
+            CONFIG.RARITIES.forEach((rarity, idx) => {
+                const count = STATE.collection.filter(item => item.rarity.name === rarity.name).length;
+                const chip = document.createElement('div');
+                chip.className = 'rarity-chip';
+                chip.style.borderColor = rarity.color;
+                chip.style.color = rarity.accent;
+                chip.innerHTML = `<span>${rarity.name}</span><span class="rarity-chip-count">${count}</span>`;
+                bar.appendChild(chip);
+            });
+        }
+
+        function openCollection() {
+            const modal = document.getElementById('collectionModal');
+            const grid = document.getElementById('collectionGrid');
+            grid.innerHTML = '';
+
+            STATE.collection.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'collection-item';
+
+                const canvas = document.createElement('canvas');
+                canvas.className = 'collection-item-canvas';
+                canvas.width = 100;
+                canvas.height = 100;
+
+                const c = canvas.getContext('2d');
+                c.fillStyle = 'white';
+                c.fillRect(0, 0, 100, 100);
+                drawSquishyToy(c, 50, 50, 35, item.rarity, 0);
+
+                const label = document.createElement('div');
+                label.className = 'collection-item-label';
+                label.textContent = item.rarity.name;
+                label.style.color = item.rarity.color;
+
+                div.appendChild(canvas);
+                div.appendChild(label);
+                grid.appendChild(div);
+            });
+
+            modal.classList.add('visible');
+        }
+
+        function closeCollection() {
+            document.getElementById('collectionModal').classList.remove('visible');
+        }
+
+        function saveCollection() {
+            const data = STATE.collection.map(item => ({
+                rarity: item.rarity.name,
+                ts: item.ts,
+            }));
+            localStorage.setItem('dumplingCollection', JSON.stringify(data));
+        }
+
+        function loadCollection() {
+            const stored = localStorage.getItem('dumplingCollection');
+            if (!stored) return;
+
+            try {
+                const data = JSON.parse(stored);
+                STATE.collection = data.map(item => ({
+                    rarity: CONFIG.RARITIES.find(r => r.name === item.rarity),
+                    ts: item.ts,
+                }));
+                STATE.keptCount = STATE.collection.length;
+                document.getElementById('keptDisplay').textContent = STATE.keptCount;
+            } catch (e) {
+                console.error('Failed to load collection:', e);
+            }
+        }
+
+        // ====================== INPUT HANDLING ======================
+        function setupInputHandling() {
+            canvas.addEventListener('pointerdown', (e) => {
+                if (!STATE.gameActive || STATE.phase !== 'playing') return;
+                STATE.drawingActive = true;
+                STATE.drawingPath = [{ x: e.offsetX, y: e.offsetY }];
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (!STATE.drawingActive) return;
+                STATE.drawingPath.push({ x: e.offsetX, y: e.offsetY });
+            });
+
+            canvas.addEventListener('pointerup', (e) => {
+                if (!STATE.drawingActive) return;
+                STATE.drawingActive = false;
+
+                if (validateCircle(STATE.drawingPath)) {
+                    const target = findTargetDumpling(STATE.drawingPath);
+                    if (target) {
+                        openPod(target);
+                    }
+                }
+
+                STATE.drawingPath = [];
+            });
+
+            canvas.addEventListener('pointercancel', () => {
+                STATE.drawingActive = false;
+                STATE.drawingPath = [];
+            });
+
+            // Toy squish on reveal overlay
+            const toyCanvas = document.getElementById('toyCanvas');
+            toyCanvas.addEventListener('pointerdown', (e) => {
+                if (STATE.phase !== 'revealing') return;
+                STATE.squishing = true;
+                STATE.targetSquish = 1;
+                AUDIO.squishSound();
+            });
+
+            toyCanvas.addEventListener('pointerup', () => {
+                STATE.squishing = false;
+                STATE.targetSquish = 0;
+            });
+
+            toyCanvas.addEventListener('pointerleave', () => {
+                STATE.squishing = false;
+                STATE.targetSquish = 0;
+            });
+
+            toyCanvas.addEventListener('pointercancel', () => {
+                STATE.squishing = false;
+                STATE.targetSquish = 0;
+            });
+        }
+
+        // ====================== RENDER LOOP ======================
+        let lastTime = performance.now();
+
+        function renderLoop(currentTime) {
+            const deltaTime = Math.min(currentTime - lastTime, 50);
+            lastTime = currentTime;
+
+            tick(deltaTime);
+            drawUI();
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        // ====================== INIT ======================
+        document.addEventListener('DOMContentLoaded', () => {
+            initCanvas();
+            setupInputHandling();
+            AUDIO.init();
+            requestAnimationFrame(renderLoop);
+        });
+    </script>
+</body>
+</html>
